@@ -1,0 +1,42 @@
+# Combat DX  |  JavoraX
+# Edit in-game with /cdx admin. Apply manual edits with /cdx reload.
+combat:
+  seconds: 20
+  # ACTION_BAR (above the hotbar), BOSS_BAR, CHAT or OFF
+  display: ACTION_BAR
+  chat-interval: 5
+
+# Install matching WorldEdit + WorldGuard builds. /rg flag spawn pvp deny
+# The wall is personal. Turning off glass keeps the entry check active.
+border:
+  enabled: true
+  visible: true
+  material: RED_STAINED_GLASS
+  radius: 5
+  height: 5
+
+# Each limit is independent. Uses become available individually, oldest first.
+# AUTO detects common projectiles, food, weapons and placeable blocks.
+# Other triggers: HIT, LAUNCH, CONSUME, PLACE, INTERACT (right-click attempt).
+cooldowns:
+  combat-only: false
+  items:
+    ENDER_PEARL: {seconds: 12, uses: 1, trigger: AUTO}
+    GOLDEN_APPLE: {seconds: 8, uses: 1, trigger: AUTO}
+    ENCHANTED_GOLDEN_APPLE: {seconds: 60, uses: 1, trigger: AUTO}
+    TRIDENT: {seconds: 4, uses: 1, trigger: AUTO}
+    MACE: {seconds: 5, uses: 1, trigger: AUTO}
+    WOODEN_SPEAR: {seconds: 3, uses: 1, trigger: AUTO}
+    STONE_SPEAR: {seconds: 3, uses: 1, trigger: AUTO}
+    COPPER_SPEAR: {seconds: 3, uses: 1, trigger: AUTO}
+    IRON_SPEAR: {seconds: 3, uses: 1, trigger: AUTO}
+    GOLDEN_SPEAR: {seconds: 3, uses: 1, trigger: AUTO}
+    DIAMOND_SPEAR: {seconds: 3, uses: 1, trigger: AUTO}
+    NETHERITE_SPEAR: {seconds: 3, uses: 1, trigger: AUTO}
+
+# Use & color codes. Set a message to '' to silence it.
+messages:
+  timer: '&c&l⚔ &fᴄᴏᴍʙᴀᴛ  &8•  &c{time}s'
+  clear: '&a✔ &fᴄᴏᴍʙᴀᴛ ᴇɴᴅᴇᴅ'
+  denied: '&c⚠ &fꜱᴀꜰᴇ ᴢᴏɴᴇ ʟᴏᴄᴋᴇᴅ  &8•  &c{time}s'
+  wait: '&6⌛ &f{item}  &8•  &e{time}s'

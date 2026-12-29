@@ -1,0 +1,51 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.javorax'
+version = '1.0.0'
+
+repositories {
+    mavenCentral()
+    maven {
+        url = uri('https://repo.papermc.io/repository/maven-public/')
+        content { includeGroup 'io.papermc.paper'; includeGroup 'net.md-5'; includeGroup 'com.mojang' }
+    }
+    maven {
+        url = uri('https://hub.spigotmc.org/nexus/content/repositories/snapshots/')
+        content { includeGroup 'org.spigotmc' }
+    }
+    maven {
+        url = uri('https://maven.enginehub.org/repo/')
+        content {
+            includeGroupByRegex 'com[.]sk89q.*'
+            includeGroupByRegex 'org[.]enginehub.*'
+        }
+    }
+}
+
+def api = "org.spigotmc:spigot-api:${findProperty('apiVersion') ?: '1.21.11'}-R0.1-SNAPSHOT"
+dependencies {
+    compileOnly api
+    compileOnly('com.sk89q.worldguard:worldguard-bukkit:7.0.16') { transitive = false }
+    compileOnly('com.sk89q.worldguard:worldguard-core:7.0.16') { transitive = false }
+    compileOnly('com.sk89q.worldedit:worldedit-bukkit:7.4.0') { transitive = false }
+    compileOnly('com.sk89q.worldedit:worldedit-core:7.4.0') { transitive = false }
+    testImplementation 'io.papermc.paper:paper-api:1.21.11-R0.1-SNAPSHOT'
+    testImplementation 'org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.116.3'
+    testImplementation platform('org.junit:junit-bom:6.0.3')
+    testImplementation 'org.junit.jupiter:junit-jupiter'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 21
+    options.encoding = 'UTF-8'
+    options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked']
+}
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('plugin.yml') { expand(version: project.version) }
+}
+test { useJUnitPlatform() }
+jar { from('LICENSE') { into 'META-INF' } }
