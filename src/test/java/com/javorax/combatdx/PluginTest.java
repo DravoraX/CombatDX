@@ -185,4 +185,33 @@ class PluginTest {
         assertEquals(54, a.getOpenInventory().getTopInventory().getSize());
         assertEquals(Material.CLOCK, a.getOpenInventory().getTopInventory().getItem(20).getType());
     }
+
+    @Test void teleportsUseOnlyTheDestinationAndFreshFlags() {
+        plugin.combat.mark(a, CombatDX.now() + 5000);
+        var from = new Location(a.getWorld(), -4, 70, 1);
+        var to = new Location(a.getWorld(), 9, 70, 1);
+        plugin.zones = (p,w) -> (x,y,z) -> x == 5;
+        var across = new PlayerTeleportEvent(a, from, to);
+        plugin.combat.teleport(across);
+        assertFalse(across.isCancelled());
+        plugin.zones = (p,w) -> (x,y,z) -> x == 9;
+        for (var cause : PlayerTeleportEvent.TeleportCause.values()) {
+            var into = new PlayerTeleportEvent(a, from, to, cause);
+            plugin.combat.teleport(into);
+            assertTrue(into.isCancelled(), cause.name());
+        }
+        assertFalse(plugin.combat.guarded(b));
+    }
+
+    @Test void aMissingDestinationManagerDeniesProtectedTransfers() {
+        plugin.zones = (p,w) -> null;
+        var tp = new PlayerTeleportEvent(a, a.getLocation(), a.getLocation().add(4,0,0));
+        plugin.combat.mark(a, CombatDX.now() + 5000);
+        plugin.combat.teleport(tp);
+        assertTrue(tp.isCancelled());
+        plugin.configure(c -> c.set("border.enabled",false));
+        var disabled = new PlayerTeleportEvent(a, a.getLocation(), a.getLocation().add(4,0,0));
+        plugin.combat.teleport(disabled);
+        assertFalse(disabled.isCancelled());
+    }
 }

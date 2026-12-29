@@ -13,6 +13,7 @@ final class Wall {
     private Settings last;
     private long refresh;
     private final Set<Cell> sent = new HashSet<>();
+    private final Preview preview = new Preview();
 
     void draw(Player p, Zones zones, Settings s, Threads threads, long now) {
         if (zones == null || !s.border() || !s.visible() || p.hasPermission("combatdx.bypass.border")) {
@@ -33,8 +34,14 @@ final class Wall {
         last = s;
         if (redraw) refresh = now + 2000;
         var area = zones.in(p, w);
-        Set<Cell> desired = area == null ? Set.of() :
-            Geometry.wall(area, here.x(), here.y(), here.z(), s.radius(), s.height());
+        if (redraw) preview.reset();
+        Set<Cell> desired;
+        try {
+            desired = area == null ? Set.of() :
+                Geometry.wall(preview.frame(area, here, now), here.x(), here.y(), here.z(), s.radius(), s.height());
+        } finally {
+            preview.release();
+        }
         sent.removeIf(cell -> {
             if (desired.contains(cell)) return false;
             restore(p, w, cell, threads);
@@ -59,6 +66,7 @@ final class Wall {
         if (w.getUID().equals(world)) for (var cell : sent) restore(p, w, cell, threads);
         sent.clear();
         center = null;
+        preview.reset();
     }
 
     private static void restore(Player p, World w, Cell cell, Threads threads) {

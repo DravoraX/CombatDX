@@ -36,6 +36,8 @@ final class Combat implements Listener {
 
     Combat(CombatDX plugin) { this.plugin = plugin; }
 
+    boolean hasTags() { return !tags.isEmpty(); }
+
     long seconds(Player player) {
         Tag tag = tags.get(player.getUniqueId());
         return tag == null ? 0 : left(tag.end, now());
@@ -88,7 +90,7 @@ final class Combat implements Listener {
         tag.correction = null;
         Location at = p.getLocation();
         Location last = tag.outside;
-        if (last != null && last.getWorld() == at.getWorld()
+        if (last != null && last.isWorldLoaded() && last.getWorld() == at.getWorld()
                 && last.getBlockX() == at.getBlockX() && last.getBlockY() == at.getBlockY()
                 && last.getBlockZ() == at.getBlockZ()) {
             tag.outside = at;
@@ -152,7 +154,7 @@ final class Combat implements Listener {
             }
         } finally {
             if (plugin.isEnabled() && tags.get(id) == tag)
-                plugin.threads.later(p, plugin.threads.folia() ? 2 : 5,
+                plugin.threads.later(p, plugin.threads.folia() && plugin.policy == null ? 1 : 5,
                     () -> pulse(p, id, tag), () -> tags.remove(id, tag));
         }
     }
@@ -187,7 +189,7 @@ final class Combat implements Listener {
         var to = e.getTo();
         if (to == null || !guarded(p)) return;
         var area = plugin.zones.in(p, to.getWorld());
-        if (area != null && area.safe(to.getBlockX(), to.getBlockY(), to.getBlockZ())) block(e, p);
+        if (area == null || area.safe(to.getBlockX(), to.getBlockY(), to.getBlockZ())) block(e, p);
     }
 
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
@@ -200,6 +202,10 @@ final class Combat implements Listener {
 
     private void block(Cancellable event, Player p) {
         event.setCancelled(true);
+        denyNotice(p);
+    }
+
+    void denyNotice(Player p) {
         notice(p, Text.msg(plugin.settings.denied(), seconds(p)));
     }
 

@@ -4,7 +4,25 @@
 
 Tag both players after a damaging PvP hit. Keep the countdown above the hotbar, in a boss bar or in chat. Protect WorldGuard safe zones with personal walls and give each item its own recharge time and use limit.
 
-[Download the plugin](https://github.com/DravoraX/CombatDX/releases/latest) · [Testing and compatibility](AUDIT.md) · [Default settings](src/main/resources/config.yml)
+[Download 1.1.0](https://github.com/DravoraX/CombatDX/releases/latest) · [Performance and verification](VERIFICATION.md) · [Default settings](src/main/resources/config.yml)
+
+## Folia installation for pre-transfer protection
+
+Folia can [skip the Bukkit teleport event](https://github.com/PaperMC/Folia/issues/490). Install both parts on Folia to check the destination before a transfer starts. The second JAR is a Java startup agent for the server owner. Paper, Spigot and CraftBukkit need only the regular plugin.
+
+1. Stop the server. Replace the old plugin with `plugins/CombatDX-1.1.0.jar`. Keep your configuration.
+2. Place `CombatDX-FoliaGuard-1.1.0.jar` **beside the Folia server JAR**, outside the plugins folder. Use Java 25.
+3. Add the following JVM argument before `-jar`, preserving the rest of your launch options. Substitute your server filename.
+
+```sh
+java -javaagent:CombatDX-FoliaGuard-1.1.0.jar -jar folia.jar --nogui
+```
+
+4. Verify both **FoliaGuard ACTIVE** and **WorldGuard connected** in the console. Enable border enforcement in the editor. Test with an account without `combatdx.bypass.border`.
+
+The agent inserts checks into two Folia methods in memory at startup. It does not modify the server JAR on disk. Use a matching agent and plugin version. A full restart is required to add, replace or remove the agent. Remove its JVM option before deleting the agent file. Without the agent, the plugin keeps the regular events and a one-tick recovery check. Eventless teleports may briefly enter a safe zone in that mode.
+
+With the agent active, a tagged player can still teleport to a permitted location. Portals whose exits are resolved later and passenger transfers are blocked during combat. An unavailable destination region manager also blocks transfers for tagged players. If WorldGuard itself is absent, the entire border feature is unavailable.
 
 ## First start
 
@@ -41,7 +59,7 @@ Left-click a number to increase it, right-click to decrease it. Hold Shift to ch
 
 * The default tag lasts 20 seconds. Uncancelled positive damage between different players refreshes both timers, including player-fired projectiles. Death clears the victim's tag. A quick reconnect restores the remaining time. There is no logout kill, item loss or command blacklist.
 * Border checks use WorldGuard's effective **pvp deny** at the player's feet, including region priorities and group rules. A higher-priority PvP arena can sit inside a protected spawn. Other flags, region names and unrelated land-claim plugins do not define safe zones.
-* Moving into a protected block or teleporting to a protected destination while tagged is denied. A player already inside can walk out. On Folia, teleports that skip Bukkit's event can briefly cross before Combat DX returns the player to their last valid position. Tagged players with active border protection cannot ride vehicles. This prevents passengers from bypassing movement checks.
+* Moving into a protected block or teleporting to a protected destination while tagged is denied. A player already inside can walk out. Tagged players with active border protection cannot ride vehicles.
 * Glass appears near the boundary at the player's elevation. Only that player receives fake blocks, only over air. No blocks are placed in the world. Invisible mode keeps server-side entry checks. The preview samples nearby columns, so horizontal floors and ceilings rely on the movement check.
 * Timers and cooldowns are in memory and expire by elapsed time. A server restart resets them. Item rules apply everywhere by default. Enable **Combat only** to limit them to fights, including the opening weapon hit.
 
@@ -73,6 +91,6 @@ Edit `messages` for colors and translations. Use `&` formatting codes, `{time}` 
 
 ## Build
 
-Use JDK 25 and the included Gradle wrapper. Run `./gradlew clean build` on macOS or Linux, or `.\gradlew.bat clean build` on Windows. The JAR is in `build/libs/`. Compile against another API with `./gradlew compileJava -PapiVersion=26.3`. The normal release uses the oldest API. The automated integration tests use MockBukkit's 1.21.11 environment.
+Use JDK 25 and the included Gradle wrapper. Run `./gradlew clean build` on macOS or Linux, or `.\gradlew.bat clean build` on Windows. Both JARs are in `build/libs/`. Run `./gradlew stressTest` for the standalone contention and retention workload. Compile against another API with `./gradlew compileJava -PapiVersion=26.3`. The plugin uses the oldest API. Integration tests use MockBukkit's 1.21.11 environment.
 
 Copyright © 2026 JavoraX. [License](LICENSE).

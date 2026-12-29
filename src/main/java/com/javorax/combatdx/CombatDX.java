@@ -19,6 +19,7 @@ public class CombatDX extends JavaPlugin implements Listener {
     volatile Zones zones;
     Threads threads;
     Combat combat;
+    FoliaPolicy policy;
     Cooldowns cooldowns;
     Menu menu;
     private ScheduledExecutorService cleaner;
@@ -36,6 +37,15 @@ public class CombatDX extends JavaPlugin implements Listener {
         menu = new Menu(this);
         var manager = Bukkit.getPluginManager();
         if (manager.isPluginEnabled("WorldGuard")) zones = new WorldGuardZones();
+        if (threads.folia()) {
+            try {
+                policy = new FoliaPolicy(this);
+                getLogger().info("FoliaGuard ACTIVE - pre-transfer destination checks enabled.");
+            } catch (ReflectiveOperationException | RuntimeException | LinkageError error) {
+                getLogger().warning("FoliaGuard INACTIVE - event and recovery mode only. "
+                    + "For pre-transfer checks use the matching -javaagent on Java 25. " + error);
+            }
+        }
         for (Listener listener : List.of(this, cooldowns, combat, menu)) manager.registerEvents(listener, this);
         cleaner = Executors.newSingleThreadScheduledExecutor(task -> {
             Thread thread = new Thread(task, "CombatDX-expiry");
@@ -67,6 +77,7 @@ public class CombatDX extends JavaPlugin implements Listener {
     }
 
     @Override public void onDisable() {
+        if (policy != null) policy.close();
         if (cleaner != null) cleaner.shutdownNow();
         if (combat != null) combat.close();
         if (cooldowns != null) cooldowns.windows.clear();

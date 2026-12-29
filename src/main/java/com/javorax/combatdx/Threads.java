@@ -37,7 +37,7 @@ final class Threads {
 
     boolean folia() { return scheduler != null; }
 
-    boolean local(Player player) {
+    boolean local(Entity player) {
         if (!folia()) return true;
         try {
             return (boolean) ownerOfEntity.invoke(null, player);

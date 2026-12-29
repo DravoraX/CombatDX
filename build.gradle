@@ -3,7 +3,15 @@ plugins {
 }
 
 group = 'com.javorax'
-version = '1.0.0'
+version = '1.1.0'
+
+sourceSets {
+    guard
+    stress {
+        compileClasspath += sourceSets.main.output + configurations.compileClasspath
+        runtimeClasspath += sourceSets.main.output + configurations.compileClasspath
+    }
+}
 
 repositories {
     mavenCentral()
@@ -39,7 +47,7 @@ dependencies {
 }
 
 tasks.withType(JavaCompile).configureEach {
-    options.release = 21
+    options.release = name == 'compileGuardJava' ? 25 : 21
     options.encoding = 'UTF-8'
     options.compilerArgs += ['-Xlint:deprecation', '-Xlint:unchecked']
 }
@@ -49,3 +57,18 @@ processResources {
 }
 test { useJUnitPlatform() }
 jar { from('LICENSE') { into 'META-INF' } }
+
+tasks.register('guardJar', Jar) {
+    archiveBaseName = 'CombatDX-FoliaGuard'
+    from sourceSets.guard.output
+    from('LICENSE') { into 'META-INF' }
+    manifest { attributes 'Premain-Class': 'com.javorax.guard.FoliaGuard' }
+}
+assemble.dependsOn guardJar
+
+tasks.register('stressTest', JavaExec) {
+    classpath = sourceSets.stress.runtimeClasspath
+    mainClass = 'com.javorax.combatdx.Stress'
+    maxHeapSize = '128m'
+    jvmArgs '-XX:ActiveProcessorCount=4'
+}
