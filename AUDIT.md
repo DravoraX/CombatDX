@@ -19,6 +19,8 @@ The 1.21.11 tests used native protocol clients. The 26.3 servers first passed st
 
 ## Findings and fixes
 
+* A three-client Paper 1.21.11 run confirmed that the two combatants saw red glass while the untagged player saw air at the same coordinates. With the visual wall disabled and the protected region starting at x=6, the tagged player stopped at x=5.97. The untagged player walked to x=9.54. The server rejected an unauthorized menu command and a repeated mace hit during cooldown.
+
 * A live Folia teleport initially crossed a PvP-denied boundary. [Folia issue 490](https://github.com/PaperMC/Folia/issues/490) describes missing teleport events. Combat DX now checks positions on the player's scheduler every two ticks and asynchronously returns the player to the last known outside position when needed. The same two-player test returned the attacker from x=8.5 to x=2.5. An eventless teleport can briefly cross the line before correction. A valid previous outside position is required.
 * The client showed the teleport command's normal success message even when entry was rejected. The test used the player's resulting position to verify enforcement.
 * Both participants saw a 20-second countdown, and the client reported red glass at the protected boundary. After expiry the client reported air. Two rapid throws with four pearls left three pearls. The admin GUI opened and navigated into the timer editor, and the command path added and removed a temporary item rule.
