@@ -12,6 +12,8 @@ The release build targets Java 21 bytecode and uses the 1.21.11 Spigot API. Buil
 | Folia 1.21.11 #14 | Boot, WorldGuard hook, commands, reload, shutdown and two-client gameplay |
 | Paper 26.3 #278 | Boot, WorldGuard hook, commands, reload, shutdown and two-client gameplay |
 | Folia 26.3 #31 | Boot, WorldGuard hook, commands, reload, shutdown and two-client gameplay |
+| Spigot 26.3 | Local BuildTools build, startup, WorldGuard hook, status, reload and shutdown |
+| CraftBukkit 26.3 | Local BuildTools build, startup, WorldGuard hook, status, reload and shutdown |
 
 WorldEdit 7.4.6 was paired with WorldGuard 7.0.17 for 1.21.11 and 7.0.22 for 26.3. Use a dependency pair that supports the specific server. Run the tests with `./gradlew clean build`. The XML results are under `build/test-results/test`.
 
@@ -27,6 +29,8 @@ The 1.21.11 tests used native protocol clients. The 26.3 servers first passed st
 * A separate Folia test changed to a four-second tag and lime glass. Both clients received boss bar updates and removals, then a chat countdown. The UTF-8 server log preserved the startup banner. Terminals with limited character sets can display replacement characters.
 
 ## Review scope
+
+Spigot and CraftBukkit were tested with console commands. The intermediate 26.1.x and 26.2 versions were checked by API compilation only. No production-scale load test, extended heap profile or exhaustive combination of server plugins was performed.
 
 The review included a JDK bytecode dependency scan with `jdeps` and a review of the production source. Regression tests exercise cancelled pearl launches, projectile attribution, self-damage and separate permission bypasses.
 
