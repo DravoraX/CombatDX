@@ -7,6 +7,7 @@ import java.util.*;
 record Settings(int seconds, Display display, int chatInterval, boolean border,
                 boolean visible, Material material, int radius, int height,
                 boolean combatOnly, Map<Material, Limit> limits,
+                Set<String> blockedCommands, String commandBlocked,
                 String timer, String clear, String denied, String waitText) {
     enum Display { ACTION_BAR, BOSS_BAR, CHAT, OFF }
 
@@ -34,6 +35,8 @@ record Settings(int seconds, Display display, int chatInterval, boolean border,
             c.getBoolean("border.enabled"), c.getBoolean("border.visible"), block,
             number(c, "border.radius", 2, 8), number(c, "border.height", 2, 9),
             c.getBoolean("cooldowns.combat-only"), Collections.unmodifiableMap(limits),
+            CombatCommands.read(c),
+            c.getString("messages.command-blocked", "&c⚠ &f/{command} &7is locked in combat &8• &c{time}s"),
             c.getString("messages.timer", "&c⚔ {time}s"), c.getString("messages.clear", ""),
             c.getString("messages.denied", "&cSafe zone locked"), c.getString("messages.wait", "&e{item} {time}s"));
     }

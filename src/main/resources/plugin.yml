@@ -11,7 +11,7 @@ commands:
   combatdx:
     aliases: [cdx]
     description: Check combat status or manage Combat DX.
-    usage: /cdx [status|admin|tag|reload|add|remove]
+    usage: /cdx [status|admin|tag|reload|add|remove|block|unblock|blocked]
 permissions:
   combatdx.tag:
     description: Put an online player into combat.
@@ -24,4 +24,7 @@ permissions:
     default: false
   combatdx.bypass.cooldowns:
     description: Ignore custom item cooldowns.
+    default: false
+  combatdx.bypass.commands:
+    description: Run blocked commands during combat.
     default: false

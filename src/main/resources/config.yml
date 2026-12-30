@@ -6,6 +6,11 @@ combat:
   display: ACTION_BAR
   chat-interval: 5
 
+# Block these player commands only during combat. Enter one root per line.
+# 'shop' also covers /shop buy and /plugin:shop. Use [] to allow everything.
+blocked-commands:
+  - shop
+
 # Install matching WorldEdit + WorldGuard builds. /rg flag spawn pvp deny
 # The wall is personal. Turning off glass keeps the entry check active.
 border:
@@ -41,4 +46,5 @@ messages:
   timer: '&c&l⚔ &fᴄᴏᴍʙᴀᴛ  &8•  &c{time}s'
   clear: '&a✔ &fᴄᴏᴍʙᴀᴛ ᴇɴᴅᴇᴅ'
   denied: '&c⚠ &fꜱᴀꜰᴇ ᴢᴏɴᴇ ʟᴏᴄᴋᴇᴅ  &8•  &c{time}s'
+  command-blocked: '&c⚠ &f/{command} &7is locked in combat &8• &c{time}s'
   wait: '&6⌛ &f{item}  &8•  &e{time}s'

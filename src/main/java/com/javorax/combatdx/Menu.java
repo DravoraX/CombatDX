@@ -79,12 +79,40 @@ final class Menu implements Listener {
             plugin.zones == null ? "§eWorldGuard missing" : "§7WorldGuard connected", " ", "§fClick to edit §c›");
         v.button(24, ENDER_PEARL, "Item cooldowns", c -> list(p, 0), "§c" + s.limits().size() + " rules",
             s.combatOnly() ? "§7In combat only" : "§7Always active", " ", "§fClick to edit §c›");
+        v.button(31, COMMAND_BLOCK, "Blocked commands", c -> commands(p, false, 0),
+            "§c" + s.blockedCommands().size() + " blocked", "§7Only while tagged", " ", "§fClick to edit §c›");
         v.button(40, WRITABLE_BOOK, "Reload settings", c -> {
             plugin.configure(null);
             p.sendMessage(BRAND + "§aSettings reloaded.");
             home(p);
         }, "§7Read changes from config.yml");
         v.button(49, BARRIER, "Close", c -> p.closeInventory());
+        p.openInventory(v.inventory);
+    }
+
+    private void commands(Player p, boolean adding, int page) {
+        View v = new View(adding ? "Block a command" : "Blocked commands");
+        var names = adding ? plugin.commandRules.choices(v.revision) : List.copyOf(v.revision.blockedCommands());
+        int last = Math.max(0, (names.size() - 1) / 28);
+        int current = Math.clamp(page, 0, last);
+        v.button(4, adding ? REDSTONE : EMERALD, adding ? "View blocked" : "Add command",
+            c -> commands(p, !adding, 0), "§7Only affects tagged players", "§7Custom command §f/cdx block <name>");
+        if (names.isEmpty()) v.button(22, MAP, adding ? "No suggestions" : "No commands blocked", null,
+            adding ? "§7Try §f/cdx block <name>" : "§7Click the emerald to add a rule");
+        for (int i = current * 28; i < Math.min(names.size(), current * 28 + 28); i++) {
+            String name = names.get(i);
+            int slot = 10 + i % 28 / 7 * 9 + i % 7;
+            v.button(slot, adding ? PAPER : RED_DYE, "/" + name, click -> {
+                if (adding ? click != ClickType.LEFT : click != ClickType.SHIFT_RIGHT) return;
+                plugin.commandRules.change(name, adding);
+                commands(p, false, adding ? List.copyOf(plugin.settings.blockedCommands()).indexOf(name) / 28 : current);
+            }, "§f/" + name, "§7Includes all arguments", " ",
+                adding ? "§cLeft-click to block" : "§aShift + right-click to unblock");
+        }
+        if (current > 0) v.button(46, PAPER, "Previous", c -> commands(p, adding, current - 1));
+        if (current < last) v.button(52, PAPER, "Next", c -> commands(p, adding, current + 1));
+        v.button(48, BOOK, "Page " + (current + 1) + " of " + (last + 1), null, "§7" + names.size() + " commands");
+        v.back(() -> { if (adding) commands(p, false, 0); else home(p); });
         p.openInventory(v.inventory);
     }
 

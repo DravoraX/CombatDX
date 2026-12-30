@@ -21,6 +21,7 @@ public class CombatDX extends JavaPlugin implements Listener {
     Combat combat;
     FoliaPolicy policy;
     Cooldowns cooldowns;
+    CombatCommands commandRules;
     Menu menu;
     private ScheduledExecutorService cleaner;
     private Path file;
@@ -34,6 +35,7 @@ public class CombatDX extends JavaPlugin implements Listener {
         threads = new Threads(this);
         combat = new Combat(this);
         cooldowns = new Cooldowns(this, combat);
+        commandRules = new CombatCommands(this);
         menu = new Menu(this);
         var manager = Bukkit.getPluginManager();
         if (manager.isPluginEnabled("WorldGuard")) zones = new WorldGuardZones();
@@ -46,7 +48,7 @@ public class CombatDX extends JavaPlugin implements Listener {
                     + "For pre-transfer checks use the matching -javaagent on Java 25. " + error);
             }
         }
-        for (Listener listener : List.of(this, cooldowns, combat, menu)) manager.registerEvents(listener, this);
+        for (Listener listener : List.of(this, cooldowns, combat, commandRules, menu)) manager.registerEvents(listener, this);
         cooldowns.registerLunge();
         cleaner = Executors.newSingleThreadScheduledExecutor(task -> {
             Thread thread = new Thread(task, "CombatDX-expiry");
@@ -163,7 +165,19 @@ public class CombatDX extends JavaPlugin implements Listener {
             switch (action) {
                 case "admin" -> {
                     if (sender instanceof Player p) menu.home(p);
-                    else sender.sendMessage(BRAND + "Open in game. Console supports tag, reload, add and remove.");
+                    else sender.sendMessage(BRAND + "Open in game. Console supports tag, reload, add, remove, block, unblock and blocked.");
+                }
+                case "block", "unblock" -> {
+                    if (args.length != 2) throw new IllegalArgumentException("/cdx " + action + " <command>");
+                    String name = CombatCommands.label(args[1]);
+                    boolean block = action.equals("block");
+                    commandRules.change(name, block);
+                    sender.sendMessage(BRAND + "§f/" + name + (block ? " §cis blocked during combat." : " §aremoved from the blocklist."));
+                }
+                case "blocked" -> {
+                    var names = settings.blockedCommands();
+                    sender.sendMessage(BRAND + (names.isEmpty() ? "§aNo commands blocked." :
+                            "§7Blocked during combat §8› §f/" + String.join(", /", names)));
                 }
                 case "reload" -> {
                     configure(null);
@@ -180,7 +194,7 @@ public class CombatDX extends JavaPlugin implements Listener {
                     rule(m, rule);
                     sender.sendMessage(BRAND + "§a" + Text.small(m.name()) + (add ? " saved." : " removed."));
                 }
-                default -> sender.sendMessage(BRAND + "§7/cdx <admin|status|tag|reload|add|remove>");
+                default -> sender.sendMessage(BRAND + "§7/cdx <admin|status|tag|reload|add|remove|block|unblock|blocked>");
             }
         } catch (IllegalArgumentException error) {
             sender.sendMessage(BRAND + "§c" + error.getMessage());
@@ -192,11 +206,15 @@ public class CombatDX extends JavaPlugin implements Listener {
         boolean admin = sender.hasPermission("combatdx.admin");
         List<String> options = List.of();
         boolean tag = admin || sender.hasPermission("combatdx.tag");
-        if (args.length == 1) options = admin ? List.of("admin","status","tag","reload","add","remove")
+        if (args.length == 1) options = admin ? List.of("admin","status","tag","reload","add","remove","block","unblock","blocked")
             : tag ? List.of("status","tag") : List.of("status");
         else if (tag && args.length == 2 && args[0].equalsIgnoreCase("tag"))
             options = Bukkit.getOnlinePlayers().stream()
                 .filter(p -> !(sender instanceof Player viewer) || viewer.canSee(p)).map(Player::getName).toList();
+        else if (admin && args.length == 2 && args[0].equalsIgnoreCase("block"))
+            options = commandRules.choices(settings);
+        else if (admin && args.length == 2 && args[0].equalsIgnoreCase("unblock"))
+            options = List.copyOf(settings.blockedCommands());
         else if (admin && args.length == 2 && args[0].equalsIgnoreCase("remove"))
             options = settings.limits().keySet().stream().map(Enum::name).toList();
         else if (admin && args[0].equalsIgnoreCase("add")) {

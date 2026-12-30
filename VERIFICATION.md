@@ -1,4 +1,19 @@
-# Combat DX 1.2.0 verification
+# Combat DX 1.3.0 verification
+
+## Command blocking
+
+All 48 automated tests passed with no skips. Nine new tests cover command boundaries, active and expired tags, bypass permissions, registered aliases, command rewrites, saved edits, legacy and invalid YAML, warning text, and the menu's add and remove actions. Compilation succeeded against the Spigot APIs for 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2 and 26.3.
+
+All six live runs passed on Paper and Folia 1.21.11 and 26.3, Spigot 26.3 and CraftBukkit 26.3. The live checks used a local test plugin that reported each execution of `/shop`, its registered alias `/store`, and the separate command `/shopkeeper`. This plugin is excluded from the release. A 1.21.11 protocol client connected directly to 1.21.11 and through ViaVersion and ViaBackwards on 26.3.
+
+1. Start with a 1.2.0 configuration that has no command list. Verify all three commands and `/shopprobe:shop` work before combat. Open the admin menu, inspect the blocked list and browse the available commands.
+2. Tag the player for ten seconds. Check that `/shop buy`, `/ShOp`, `/shopprobe:shop` and `/store` do not reach the shop plugin. Verify the warning contains the time left and `/shopkeeper` still executes.
+3. Block `shopkeeper`, reload settings and confirm the command is denied. Unblock it and verify immediate access. Repeat the removal and addition for `shop` with the tag still active.
+4. After expiry, verify that `/shop` reaches the plugin again. Check logs for event or scheduler errors.
+
+The scope is player commands that reach Bukkit's command preprocessing event. Custom shortcuts that dispatch another command internally may need separate rules. Proxy commands and menus that run outside the event are outside the test scope.
+
+# Archived 1.2.0 verification
 
 ## Item cooldowns and manual tags
 
