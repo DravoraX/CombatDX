@@ -4,18 +4,18 @@
 
 Tag both players after a damaging PvP hit. Keep the countdown above the hotbar, in a boss bar or in chat. Protect WorldGuard safe zones with personal walls and give each item its own recharge time and use limit.
 
-[Download 1.1.0](https://github.com/DravoraX/CombatDX/releases/latest) · [Performance and verification](VERIFICATION.md) · [Default settings](src/main/resources/config.yml)
+[Download 1.2.0](https://github.com/DravoraX/CombatDX/releases/latest) · [Performance and verification](VERIFICATION.md) · [Default settings](src/main/resources/config.yml)
 
 ## Folia installation for pre-transfer protection
 
 Folia can [skip the Bukkit teleport event](https://github.com/PaperMC/Folia/issues/490). Install both parts on Folia to check the destination before a transfer starts. The second JAR is a Java startup agent for the server owner. Paper, Spigot and CraftBukkit need only the regular plugin.
 
-1. Stop the server. Replace the old plugin with `plugins/CombatDX-1.1.0.jar`. Keep your configuration.
-2. Place `CombatDX-FoliaGuard-1.1.0.jar` **beside the Folia server JAR**, outside the plugins folder. Use Java 25.
+1. Stop the server. Replace the old plugin with `plugins/CombatDX-1.2.0.jar`. Keep your configuration.
+2. Place `CombatDX-FoliaGuard-1.2.0.jar` **beside the Folia server JAR**, outside the plugins folder. Use Java 25.
 3. Add the following JVM argument before `-jar`, preserving the rest of your launch options. Substitute your server filename.
 
 ```sh
-java -javaagent:CombatDX-FoliaGuard-1.1.0.jar -jar folia.jar --nogui
+java -javaagent:CombatDX-FoliaGuard-1.2.0.jar -jar folia.jar --nogui
 ```
 
 4. Verify both **FoliaGuard ACTIVE** and **WorldGuard connected** in the console. Enable border enforcement in the editor. Test with an account without `combatdx.bypass.border`.
@@ -42,18 +42,24 @@ With the agent active, a tagged player can still teleport to a permitted locatio
 
 Left-click a number to increase it, right-click to decrease it. Hold Shift to change by five. Timer changes apply to new tags and refreshes. The action bar is the line above the hotbar. The boss bar is at the top of the screen.
 
+On plain CraftBukkit without the Spigot chat library, action-bar messages fall back to chat. Select **Boss bar** for a visual countdown above the game.
+
 ### Commands and permissions
 
 | Command | Access | Purpose |
 | --- | --- | --- |
 | `/cdx status` | Everyone | Check your remaining combat time |
+| `/combatdx tag Total_1` | `combatdx.tag` or `combatdx.admin` | Tag an online player for the configured combat duration |
+| `/cdx tag Total_1 45` | `combatdx.tag` or `combatdx.admin` | Tag for 45 seconds. Accepts 1–3,600 seconds |
 | `/cdx admin` | `combatdx.admin` | Open the editor |
 | `/cdx reload` | `combatdx.admin` | Validate and load config.yml |
 | `/cdx add ENDER_PEARL 15 2` | `combatdx.admin` | Allow two throws per rolling 15 seconds |
 | `/cdx add DIAMOND_SWORD 4 1 HIT` | `combatdx.admin` | Add or replace an explicit weapon rule |
 | `/cdx remove MACE` | `combatdx.admin` | Delete a rule |
 
-`/combatdx` and `/cdx` are interchangeable. Admin access defaults to operators. The optional permissions `combatdx.bypass.border` and `combatdx.bypass.cooldowns` default to false, including for operators. Check wildcard permissions when testing.
+`/combatdx` and `/cdx` are interchangeable. Use the full online name or tab completion. The console can also tag players. A tag activates the normal timer, safe-zone rules and combat-only cooldowns. A shorter tag preserves the existing deadline.
+
+Admin and tag access default to operators. Give staff just `combatdx.tag` to allow tagging without configuration access. The optional permissions `combatdx.bypass.border` and `combatdx.bypass.cooldowns` default to false, including for operators. Check wildcard permissions when testing.
 
 ## How fights work
 
@@ -67,6 +73,15 @@ Left-click a number to increase it, right-click to decrease it. Hold Shift to ch
 
 Every use returns individually. For example, two uses at 0s and 4s with a 10s duration become available at 10s and 14s. Each material is tracked separately per player, across both hands and inventory slots. Vanilla restrictions still apply.
 
+Spending the last available use shows the vanilla gray cooldown sweep over the item icon along with the configured wait message. The sweep ends when the first use returns. A longer vanilla or third-party timer can keep the item locked. Vanilla cooldowns apply to the whole material, so an exhausted weapon can also lose its right-click action temporarily.
+
+Use **AUTO** for spears and tridents. These commands restore the default rules for a diamond spear and trident on an existing server.
+
+```text
+/cdx add DIAMOND_SPEAR 3 1 AUTO
+/cdx add TRIDENT 4 1 AUTO
+```
+
 ```yaml
 cooldowns:
   combat-only: false
@@ -79,13 +94,15 @@ cooldowns:
 
 | Trigger | Counts |
 | --- | --- |
-| HIT | Successful direct main-hand melee damage to a living target |
-| LAUNCH | Supported projectile launch, bow shot or trident Riptide use |
+| HIT | Direct main-hand melee damage to a living target. Spear rules also count Lunge |
+| LAUNCH | Supported projectile launch, bow shot, trident Riptide or spear Lunge |
 | CONSUME | Completed eating or drinking |
 | PLACE | Successful block placement |
 | INTERACT | Permitted right-click attempt, including air. Use for items without a dedicated completion event. |
 
-Seconds range from 1 to 86,400 and uses from 1 to 64. Item names follow Bukkit material names. Separate spear tiers have independent defaults. A trident's melee, throw and Riptide uses share the AUTO limit. Riptide is gated at right-click because Bukkit's activation event cannot be cancelled.
+Seconds range from 1 to 86,400 and uses from 1 to 64. Item names follow Bukkit material names. Each spear tier has its own limit. A Lunge counts even when it misses. A stab and its Lunge share one use. Trident melee, throwing and Riptide share the AUTO limit. Combat DX checks both hands before charging and checks Riptide on release on servers that support cancellation.
+
+On builds with Paper's `EntityLungeEvent`, Combat DX can cancel Lunge before the enchantment runs. Other builds use the vanilla exhaustion and impulse sequence. The sound can still play, and custom datapacks that change the impulse may affect movement. Creative players skip exhaustion. Creative Lunge detection on those older APIs depends on a matching velocity event, which plain CraftBukkit and Spigot 26.3 can skip. Use Paper or Folia with the dedicated event for Creative PvP.
 
 Edit `messages` for colors and translations. Use `&` formatting codes, `{time}` for seconds and `{item}` for the held item in cooldown feedback. Blank messages silence the corresponding text.
 

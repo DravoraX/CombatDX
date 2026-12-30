@@ -16,10 +16,11 @@ final class Combat implements Listener {
     private final ConcurrentHashMap<UUID, Tag> tags = new ConcurrentHashMap<>();
     private final ConcurrentHashMap<UUID, Long> away = new ConcurrentHashMap<>();
 
-    // Only the deadline is touched by foreign regions. HUD and wall belong to
+    // Only timer data is touched by foreign regions. HUD and wall belong to
     // the player's scheduler. Exactly one pulse chain exists per active tag.
     private static final class Tag {
         volatile long end;
+        volatile int duration;
         int shown;
         long quiet;
         BossBar boss;
@@ -71,11 +72,17 @@ final class Combat implements Listener {
                 current = new Tag();
                 created.set(true);
             }
-            current.end = Math.max(current.end, end);
+            if (created.get() || end > current.end) {
+                current.duration = Math.max(1, left(end, now()));
+                current.end = end;
+            }
             return current;
         });
         if (created.get()) {
-            plugin.threads.later(p, 1, () -> pulse(p, id, tag), () -> tags.remove(id, tag));
+            plugin.threads.later(p, 1, () -> {
+                plugin.cooldowns.tagged(p);
+                pulse(p, id, tag);
+            }, () -> tags.remove(id, tag));
             if (plugin.threads.folia() && plugin.threads.local(p)) checkPosition(p, tag);
         }
     }
@@ -146,7 +153,7 @@ final class Combat implements Listener {
                             tag.boss.addPlayer(p);
                         }
                         tag.boss.setTitle(message);
-                        tag.boss.setProgress(Math.min(1.0, (double) seconds / s.seconds()));
+                        tag.boss.setProgress(Math.min(1.0, (double) seconds / tag.duration));
                     }
                     case OFF -> { }
                 }

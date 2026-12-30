@@ -25,6 +25,142 @@ class PluginTest {
     }
     @AfterEach void cleanup() { MockBukkit.unmock(); }
 
+    @Test void manualTagNeedsPermissionAndUsesExactOnlineNames() {
+        var player = server.addPlayer("Total_1");
+        server.dispatchCommand(a, "combatdx tag Total_1");
+        assertEquals(0, plugin.combat.seconds(player));
+        a.addAttachment(plugin, "combatdx.tag", true);
+        for (var args : new String[]{"Total", "Total_1 0", "Total_1 -1", "Total_1 NaN",
+                "Total_1 3601", "Total_1 12 extra", "Total_1 9999999999999999"}) {
+            server.dispatchCommand(a, "cdx tag " + args);
+            assertEquals(0, plugin.combat.seconds(player), args);
+        }
+        server.dispatchCommand(a, "combatdx tag Total_1");
+        assertEquals(plugin.settings.seconds(), plugin.combat.seconds(player));
+        assertEquals(0, plugin.combat.seconds(a));
+        server.dispatchCommand(a, "cdx add STICK 5");
+        assertFalse(plugin.settings.limits().containsKey(Material.STICK));
+    }
+
+    @Test void consoleAndAdminCanExtendButNeverShortenTags() {
+        server.dispatchCommand(server.getConsoleSender(), "cdx tag " + a.getName() + " 100");
+        assertEquals(100, plugin.combat.seconds(a));
+        b.addAttachment(plugin, "combatdx.admin", true);
+        server.dispatchCommand(b, "cdx tag " + a.getName() + " 1");
+        assertEquals(100, plugin.combat.seconds(a));
+        server.dispatchCommand(b, "cdx tag " + a.getName() + " 150");
+        assertEquals(150, plugin.combat.seconds(a));
+    }
+
+    private PlayerRiptideEvent spin(boolean cancelled) {
+        var e = new PlayerRiptideEvent(a, new ItemStack(Material.TRIDENT), new org.bukkit.util.Vector(1,0,0));
+        e.setCancelled(cancelled);
+        server.getPluginManager().callEvent(e);
+        return e;
+    }
+
+    @Test void riptideIsGatedAtReleaseAndSharesTheMeleeWindow() {
+        a.getInventory().setItemInMainHand(new ItemStack(Material.TRIDENT));
+        spin(true);
+        assertFalse(spin(false).isCancelled());
+        assertTrue(spin(false).isCancelled());
+        assertTrue(attack(2, false).isCancelled());
+        a.addAttachment(plugin, "combatdx.bypass.cooldowns", true);
+        assertFalse(spin(false).isCancelled());
+    }
+
+    @Test void riptideCannotStartFromEitherHandWhileOnCooldown() {
+        assertFalse(spin(false).isCancelled());
+        for (var slot : new EquipmentSlot[]{EquipmentSlot.HAND, EquipmentSlot.OFF_HAND}) {
+            var use = new PlayerInteractEvent(a, org.bukkit.event.block.Action.RIGHT_CLICK_AIR,
+                new ItemStack(Material.TRIDENT), null, org.bukkit.block.BlockFace.SELF, slot);
+            plugin.cooldowns.checkUse(use);
+            assertEquals(org.bukkit.event.Event.Result.DENY, use.useItemInHand());
+        }
+    }
+
+    @Test void lungeWithoutTargetSpendsOneUseAndGatesTheNext() {
+        a.getInventory().setItemInMainHand(new ItemStack(Material.DIAMOND_SPEAR));
+        assertTrue(plugin.cooldowns.lunge(a, null, false));
+        plugin.cooldowns.lunge(a, null, true);
+        assertFalse(plugin.cooldowns.lunge(a, null, false));
+        assertTrue(attack(3, false).isCancelled());
+    }
+
+    @Test void singleStabAndLungeCountOnceAndShowSweepOnlyWhenEmpty() {
+        Material m = Material.IRON_SPEAR;
+        plugin.rule(m, new Limit(12, 2, Limit.Trigger.AUTO));
+        a.getInventory().setItemInMainHand(new ItemStack(m));
+        assertFalse(attack(3, false).isCancelled());
+        assertTrue(plugin.cooldowns.lunge(a, null, false));
+        plugin.cooldowns.lunge(a, null, true);
+        server.getScheduler().performOneTick();
+        assertEquals(0, a.getCooldown(m));
+        assertTrue(plugin.cooldowns.lunge(a, null, false));
+        plugin.cooldowns.lunge(a, null, true);
+        server.getScheduler().performOneTick();
+        assertTrue(a.getCooldown(m) > 200);
+        assertEquals(0, b.getCooldown(m));
+        assertFalse(plugin.cooldowns.lunge(a, null, false));
+    }
+
+    @Test void overlayLeavesALongerExistingCooldownAlone() {
+        a.setCooldown(Material.TRIDENT, 500);
+        spin(false);
+        server.getScheduler().performOneTick();
+        assertTrue(a.getCooldown(Material.TRIDENT) > 450);
+    }
+
+    @Test void combatOnlyScopeAppliesOnManualTag() {
+        plugin.configure(c -> c.set("cooldowns.combat-only", true));
+        assertFalse(spin(false).isCancelled());
+        assertFalse(spin(false).isCancelled());
+        server.dispatchCommand(server.getConsoleSender(), "cdx tag " + a.getName());
+        assertFalse(spin(false).isCancelled());
+        assertTrue(spin(false).isCancelled());
+    }
+
+    @Test void compatibilityPathRemovesOnlyTheBlockedImpulse() {
+        var spear = new ItemStack(Material.DIAMOND_SPEAR);
+        spear.addUnsafeEnchantment(org.bukkit.enchantments.Enchantment.LUNGE, 3);
+        a.getInventory().setItemInMainHand(spear);
+        var prior = new org.bukkit.util.Vector(0.2, 0.7, -0.15);
+        a.setVelocity(prior.clone());
+        for (int i = 0; i < 2; i++) {
+            var event = new EntityExhaustionEvent(a, EntityExhaustionEvent.ExhaustionReason.UNKNOWN, 12f);
+            plugin.cooldowns.exhaust(event);
+            assertEquals(i == 1, event.isCancelled());
+            if (i == 0) assertEquals(prior, a.getVelocity());
+        }
+        var impulse = a.getLocation().getDirection().setY(0).multiply(0.458 * 3);
+        assertEquals(0, a.getVelocity().add(impulse).distance(prior), 0.00001);
+        var next = new PlayerVelocityEvent(a, impulse.clone());
+        plugin.cooldowns.velocity(next);
+        assertEquals(impulse, next.getVelocity());
+    }
+
+    @Test void reconnectRestoresUnexpiredSweepAfterChangingHands() {
+        spin(false);
+        server.getScheduler().performOneTick();
+        assertTrue(a.getCooldown(Material.TRIDENT) > 0);
+        plugin.cooldowns.quit(new PlayerQuitEvent(a, "left"));
+        a.setCooldown(Material.TRIDENT, 0);
+        a.getInventory().setItemInOffHand(new ItemStack(Material.TRIDENT));
+        plugin.cooldowns.join(new PlayerJoinEvent(a, "back"));
+        server.getScheduler().performOneTick();
+        assertTrue(a.getCooldown(Material.TRIDENT) > 0);
+        assertTrue(spin(false).isCancelled());
+    }
+
+    @Test void shorterNativePearlTimerIsExtendedAfterLaunch() {
+        var pearl = a.getWorld().spawn(a.getLocation(), org.bukkit.entity.EnderPearl.class);
+        pearl.setShooter(a);
+        server.getPluginManager().callEvent(new ProjectileLaunchEvent(pearl));
+        a.setCooldown(Material.ENDER_PEARL, 20);
+        server.getScheduler().performOneTick();
+        assertTrue(a.getCooldown(Material.ENDER_PEARL) > 200);
+    }
+
     private EntityDamageByEntityEvent attack(double damage, boolean cancelled) {
         var source = DamageSource.builder(DamageType.PLAYER_ATTACK).withCausingEntity(a).withDirectEntity(a).build();
         var event = new EntityDamageByEntityEvent(a, b, EntityDamageEvent.DamageCause.ENTITY_ATTACK, source, damage);

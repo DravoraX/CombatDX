@@ -11,9 +11,9 @@ class RulesTest {
     private final Limit rule = new Limit(10, 2, Limit.Trigger.AUTO);
 
     @Test void useSlotsRechargeIndividually() {
-        windows.charge(id, "A", rule, 0);
+        assertEquals(0, windows.charge(id, "A", rule, 0));
         assertEquals(0, windows.remaining(id, "A", rule, 2000));
-        windows.charge(id, "A", rule, 3000);
+        assertEquals(7000, windows.charge(id, "A", rule, 3000));
         assertEquals(6000, windows.remaining(id, "A", rule, 4000));
         windows.charge(id, "A", rule, 5000);
         assertEquals(0, windows.remaining(id, "A", rule, 10000));

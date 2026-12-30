@@ -17,6 +17,8 @@ border:
 
 # Each limit is independent. Uses become available individually, oldest first.
 # AUTO detects common projectiles, food, weapons and placeable blocks.
+# AUTO counts spear Lunge and trident Riptide even without a hit.
+# The native item sweep starts when the last available use is spent.
 # Other triggers: HIT, LAUNCH, CONSUME, PLACE, INTERACT (right-click attempt).
 cooldowns:
   combat-only: false

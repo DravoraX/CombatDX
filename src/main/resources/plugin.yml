@@ -11,8 +11,11 @@ commands:
   combatdx:
     aliases: [cdx]
     description: Check combat status or manage Combat DX.
-    usage: /cdx [status|admin|reload|add|remove]
+    usage: /cdx [status|admin|tag|reload|add|remove]
 permissions:
+  combatdx.tag:
+    description: Put an online player into combat.
+    default: op
   combatdx.admin:
     description: Configure Combat DX and manage cooldowns.
     default: op

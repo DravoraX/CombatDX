@@ -44,7 +44,7 @@ final class Windows {
         }
     }
 
-    void charge(UUID id, String key, Limit limit, long now) {
+    long charge(UUID id, String key, Limit limit, long now) {
         var stripe = stripe(id);
         synchronized (stripe) {
             var items = stripe.players.computeIfAbsent(id, ignored -> new HashMap<>());
@@ -52,6 +52,7 @@ final class Windows {
                 old != null && old.limit.equals(limit) ? old : new Bucket(limit));
             bucket.prune(now);
             if (bucket.ends.size() < limit.uses()) bucket.ends.addLast(now + limit.seconds() * 1000L);
+            return bucket.ends.size() < limit.uses() ? 0 : bucket.ends.getFirst() - now;
         }
     }
 

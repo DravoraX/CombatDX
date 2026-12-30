@@ -47,6 +47,7 @@ public class CombatDX extends JavaPlugin implements Listener {
             }
         }
         for (Listener listener : List.of(this, cooldowns, combat, menu)) manager.registerEvents(listener, this);
+        cooldowns.registerLunge();
         cleaner = Executors.newSingleThreadScheduledExecutor(task -> {
             Thread thread = new Thread(task, "CombatDX-expiry");
             thread.setDaemon(true);
@@ -80,7 +81,7 @@ public class CombatDX extends JavaPlugin implements Listener {
         if (policy != null) policy.close();
         if (cleaner != null) cleaner.shutdownNow();
         if (combat != null) combat.close();
-        if (cooldowns != null) cooldowns.windows.clear();
+        if (cooldowns != null) cooldowns.close();
         zones = null;
     }
 
@@ -131,6 +132,29 @@ public class CombatDX extends JavaPlugin implements Listener {
             sender.sendMessage(BRAND + (time > 0 ? "§c" + time + "s remaining" : "§aOut of combat"));
             return true;
         }
+        if (action.equals("tag")) {
+            if (!admin && !sender.hasPermission("combatdx.tag")) {
+                sender.sendMessage(BRAND + "§cYou need combatdx.tag.");
+                return true;
+            }
+            int seconds = settings.seconds();
+            if (args.length == 3) {
+                try { seconds = Integer.parseInt(args[2]); }
+                catch (NumberFormatException invalid) { seconds = 0; }
+            }
+            if (args.length < 2 || args.length > 3 || seconds < 1 || seconds > 3600) {
+                sender.sendMessage(BRAND + "§7/cdx tag <player> [seconds] §8· §f1–3600s");
+                return true;
+            }
+            Player target = Bukkit.getPlayerExact(args[1]);
+            if (target == null || (sender instanceof Player viewer && !viewer.canSee(target))) {
+                sender.sendMessage(BRAND + "§cNo online player with that name.");
+                return true;
+            }
+            combat.mark(target, now() + seconds * 1000L);
+            sender.sendMessage(BRAND + "§f" + target.getName() + " §7is in combat for §c" + combat.seconds(target) + "s§7.");
+            return true;
+        }
         if (!admin) {
             sender.sendMessage(BRAND + "§cYou need combatdx.admin.");
             return true;
@@ -139,7 +163,7 @@ public class CombatDX extends JavaPlugin implements Listener {
             switch (action) {
                 case "admin" -> {
                     if (sender instanceof Player p) menu.home(p);
-                    else sender.sendMessage(BRAND + "Open in game. Console supports reload, add and remove.");
+                    else sender.sendMessage(BRAND + "Open in game. Console supports tag, reload, add and remove.");
                 }
                 case "reload" -> {
                     configure(null);
@@ -156,7 +180,7 @@ public class CombatDX extends JavaPlugin implements Listener {
                     rule(m, rule);
                     sender.sendMessage(BRAND + "§a" + Text.small(m.name()) + (add ? " saved." : " removed."));
                 }
-                default -> sender.sendMessage(BRAND + "§7/cdx <admin|status|reload|add|remove>");
+                default -> sender.sendMessage(BRAND + "§7/cdx <admin|status|tag|reload|add|remove>");
             }
         } catch (IllegalArgumentException error) {
             sender.sendMessage(BRAND + "§c" + error.getMessage());
@@ -167,7 +191,12 @@ public class CombatDX extends JavaPlugin implements Listener {
     @Override public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
         boolean admin = sender.hasPermission("combatdx.admin");
         List<String> options = List.of();
-        if (args.length == 1) options = admin ? List.of("admin","status","reload","add","remove") : List.of("status");
+        boolean tag = admin || sender.hasPermission("combatdx.tag");
+        if (args.length == 1) options = admin ? List.of("admin","status","tag","reload","add","remove")
+            : tag ? List.of("status","tag") : List.of("status");
+        else if (tag && args.length == 2 && args[0].equalsIgnoreCase("tag"))
+            options = Bukkit.getOnlinePlayers().stream()
+                .filter(p -> !(sender instanceof Player viewer) || viewer.canSee(p)).map(Player::getName).toList();
         else if (admin && args.length == 2 && args[0].equalsIgnoreCase("remove"))
             options = settings.limits().keySet().stream().map(Enum::name).toList();
         else if (admin && args[0].equalsIgnoreCase("add")) {

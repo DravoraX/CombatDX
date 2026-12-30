@@ -10,6 +10,7 @@ import java.util.Locale;
 final class Text {
     private Text() {}
     static final String BRAND = "§c§lᴄᴏᴍʙᴀᴛ §f§lᴅx §8› §r";
+    private static volatile boolean actionBar = true;
     private static final String GLYPHS = "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ";
 
     static String small(String value) {
@@ -25,10 +26,23 @@ final class Text {
 
     static void bar(Player p, String text) {
         if (text.isEmpty()) return;
-        try {
+        if (actionBar) {
+            try {
+                SpigotBar.send(p, text);
+                return;
+            } catch (LinkageError missingChatLibrary) {
+                actionBar = false;
+            } catch (UnsupportedOperationException unavailable) {
+                // Some player implementations only support chat.
+            }
+        }
+        p.sendMessage(text);
+    }
+
+    // Keep Bungee types out of Text's verifier on plain CraftBukkit.
+    private static final class SpigotBar {
+        static void send(Player p, String text) {
             p.spigot().sendMessage(ChatMessageType.ACTION_BAR, new TextComponent(text));
-        } catch (LinkageError | UnsupportedOperationException ex) {
-            p.sendMessage(text);
         }
     }
 

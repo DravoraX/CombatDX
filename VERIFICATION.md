@@ -1,4 +1,25 @@
-# Combat DX 1.1.0 verification
+# Combat DX 1.2.0 verification
+
+## Item cooldowns and manual tags
+
+All 39 unit and MockBukkit tests passed with zero skips. Tests cover tag permission boundaries, console commands, exact online names, invalid durations, extensions, combat-only rules, cancelled Riptide, both hands, spear hit plus Lunge accounting, compatibility impulses, multi-use rules, reconnects and longer existing cooldowns. The plugin compiled against Spigot APIs 1.21.11, 26.1, 26.1.1, 26.1.2, 26.2 and 26.3. The intermediate versions were compile checks only.
+
+Local clients tested Survival on Paper and Folia 1.21.11 and 26.3, plus Spigot and CraftBukkit 26.3. Both Folia servers ran the matching startup agent. The clients used the 1.21.11 protocol with ViaVersion and ViaBackwards for 26.3. The checks used packets and item state. They did not compare rendered client pixels.
+
+1. Tag an online player for 45 seconds and verify the timer with `/cdx status`.
+2. In Survival, use a diamond spear with Lunge III in open air. Repeat during the three-second cooldown and once after expiry. Horizontal impulse magnitudes were approximately 1.374, 0 and 1.374. Durability used was 1, 1 and 2. On Paper and Folia the first two actions were also tested in Creative to verify movement without durability costs.
+3. In water, charge and release a trident with Riptide III three times, repeating before and after the four-second limit. Durability used was 1, 1 and 2. Only the first and third attempts started a trident sweep.
+4. Throw one pearl from a stack of five. Verify four remain and the server sends a 12-second item cooldown after the vanilla timer. Check for the spear, trident and pearl cooldown groups, their durations and the absence of a one-tick flash on expiry.
+
+Older builds use the vanilla Lunge impulse as described in the [item rules](README.md#item-rules). On Spigot and CraftBukkit 26.3 the server can send the impulse without raising a velocity event. The Survival fallback accounts for it during exhaustion. Creative skips exhaustion, so repeated Lunge movement in Creative on these two builds is a known limitation. The tests used standard enchantments, stationary starts and unmodified cooldown groups. They do not cover every custom datapack, enchantment or velocity plugin.
+
+## Stress and retention
+
+The 1.2.0 standalone stress test ran 16 rounds under a 128 MiB heap cap. Each round used four workers and 20,000 fresh identities. Across 19.2 million cooldown checks, every round finished with zero retained identities after expiry. Post-GC used heap was 2,000,568 bytes after round two and 2,000,336 bytes after round sixteen. This workload tests the rolling windows and visual cache. It does not simulate client rendering or establish a whole-server memory bound.
+
+# Archived 1.1.0 verification
+
+The following transfer and live-load observations are from 1.1.0. The startup agent is unchanged in 1.2.0.
 
 ## What to install
 
